@@ -279,6 +279,7 @@ join(){const m=S.me,e=!!m,c=m?.color??0;return{html:head(e?'내 정보 수정':'
   <div class="row"><div class="fl"><label for="h">키 (cm)</label><input class="in1" id="h" inputmode="decimal" value="${m?.height??''}" placeholder="165"></div>
   ${e?`<div class="fl"><label for="g">목표 (kg)</label><input class="in1" id="g" inputmode="decimal" value="${m.goal}"></div>`:`<div class="fl"><label for="w">지금 (kg)</label><input class="in1" id="w" inputmode="decimal" placeholder="68"></div>`}</div>
   <div class="row">${e?'':`<div class="fl"><label for="g">목표 (kg)</label><input class="in1" id="g" inputmode="decimal" placeholder="62"></div>`}<div class="fl"><label for="k">하루 목표 (kcal)</label><input class="in1" id="k" inputmode="numeric" value="${m?.kcal??1800}"></div></div>
+  <p class="mu" id="gh" role="status" style="word-break:keep-all" hidden></p>
   <p class="mu" style="word-break:keep-all">키, 체중, 식단, 사진은 이 기기에만 저장돼요. 별명, 배경색, 점수, 운동 시간, 연속 기록은 친구 랭킹을 위해 서버에 저장돼요.</p></form>`,foot:`<button class="btn or" form="join" type="submit">${e?'저장하기':'입대하기'}</button>`}},
 
 home(){const k=today(),c=kcalOn(k),g=S.me.kcal,w=waterOn(k),st=streak(),items=[...on(S.meals,k).map(x=>[x.at,mealCard(x)]),...on(S.works,k).map(x=>[x.at,workCard(x)])].sort((a,b)=>b[0]-a[0]),news=alerts().length&&S.seen!==k;
@@ -409,9 +410,9 @@ const val=id=>$('#'+id)?.value.trim().replace(',','.')??'';
 const nval=(id,a,b)=>{const v=val(id),n=Number(v);return v&&Number.isFinite(n)&&n>=a&&n<=b?n:null};
 const bad=(id,m)=>{toast(m);$('#'+id)?.focus()};
 const SUB={
-join(){const name=$('#n').value.trim(),e=!!S.me,h=nval('h',100,230),w=e?kg():nval('w',30,300),g=nval('g',30,300),k=nval('k',1200,5000);
-  if(!name)return bad('n','별명을 입력해 주세요');if(!h)return bad('h','키를 확인해 주세요 (100~230cm)');if(!w)return bad('w','지금 체중을 확인해 주세요');if(!g)return bad('g','목표 체중을 확인해 주세요');
-  const low=Math.ceil(18.5*(h/100)**2*10)/10;if(g<low)return bad('g',`이 키의 건강 체중은 ${low}kg부터예요`);if(!k)return bad('k','하루 목표는 1,200kcal부터 정할 수 있어요');
+join(){const name=$('#n').value.trim(),e=!!S.me,h=nval('h',100,230),w=e?kg():nval('w',30,300),g=nval('g',1,999),k=nval('k',1200,5000);
+  if(!name)return bad('n','별명을 입력해 주세요');if(!h)return bad('h','키를 확인해 주세요 (100~230cm)');if(!w)return bad('w','지금 체중을 확인해 주세요');if(!g)return bad('g','목표 체중을 숫자로 적어 주세요');
+  if(!k)return bad('k','하루 목표는 1,200kcal부터 정할 수 있어요');
   S.me={...(S.me||{id:uid(),key:uid()+uid()+uid().slice(0,8),start:w}),name,height:h,goal:g,kcal:Math.round(k),color:S_color??S.me?.color??0,photo:S_photo??S.me?.photo??''};if(!e){S.weights.push({d:today(),kg:w});S.rk=0}
   if(!save())return;S_color=S_photo=null;let m=e?'저장했어요':`${name}, 입대를 환영해요!`;if(pending){delete pending.raw;m=addFriend(pending);pending=null}go(e?'my':'home');toast(m)},
 meal(){const n=$('#mn').value.trim(),k=nval('mk',0,9999);if(!n&&!F.photo)return bad('mn','먹은 음식을 적어 주세요');if(k==null)return bad('mk','칼로리를 숫자로 적어 주세요');
@@ -445,6 +446,8 @@ function go(r,a=null,push=true){if(!S.me&&!['on','join'].includes(r))r='on';if(r
 addEventListener('popstate',e=>{if(ov.classList.contains('on')){closeSheet()}e.state&&go(e.state.r,e.state.a,false)});
 document.addEventListener('click',e=>{if(e.target===ov)return closeSheet();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[n,...a]=b.dataset.a.split(':');A[n](...a)});
 document.addEventListener('submit',e=>{e.preventDefault();SUB[e.target.dataset.f]?.()});
+const goalHint=()=>{const e=$('#gh');if(!e)return;const h=nval('h',100,230),g=nval('g',1,999),low=h&&Math.ceil(18.5*(h/100)**2*10)/10;e.hidden=!(h&&g&&g<low);e.textContent=e.hidden?'':`참고: 이 키의 건강 체중은 ${low}kg부터예요. 목표는 그대로 등록돼요.`};
+document.addEventListener('input',e=>{if(e.target.id==='h'||e.target.id==='g')goalHint()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function readHash(){if(!location.hash.startsWith('#f='))return;const location_raw=location.hash.slice(3),f=readCode(location.hash);history.replaceState(null,'',location.pathname+location.search);
   if(S.me&&!demo){const m=addFriend(f);go('rank');toast(m)}else if(f){pending={...f,raw:location_raw};go('on')}else toast('초대 링크가 깨졌어요. 다시 받아 주세요')}
